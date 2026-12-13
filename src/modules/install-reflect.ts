@@ -94,6 +94,23 @@ const isConstructor = (C: any): boolean =>
 
 const nativeCodeRe = /\[native code\]/;
 const fnToString = Function.prototype.toString;
+// Whether a constructor is a built-in, cached per function. Babel's class helper
+// calls construct on every `new` of a subclass, and the uncached check turns the
+// parent's whole source into a string each time. Chromium 41, 2026-12-14, 3 runs:
+// 200,000 subclass `new`s took 162-186 ms uncached and 97-103 ms cached
+// (results/agentic/2026-12-14-set-construct-micro). No WeakMap (Safari 7.1): no cache.
+const nativeByTarget: any = typeof WeakMap === 'function' ? new WeakMap() : undefined;
+const isNativeFunction = (fn: any): boolean => {
+  if (!nativeByTarget) {
+    return nativeCodeRe.test(fnToString.call(fn));
+  }
+  let isNative = nativeByTarget.get(fn);
+  if (isNative === undefined) {
+    isNative = nativeCodeRe.test(fnToString.call(fn));
+    nativeByTarget.set(fn, isNative);
+  }
+  return isNative;
+};
 
 // ToPropertyDescriptor: Has/Get each field in spec order, then validate.
 // Not inlined: its caller holds a try/catch, and Chrome 41 (Crankshaft) won't optimise
@@ -174,7 +191,7 @@ const methods: any = {
     const newTarget = arguments.length > 2 ? arguments[2] : target;
     if (!isConstructor(newTarget)) throw new TypeError('Reflect.construct newTarget is not a constructor');
     const args = listFromArrayLike(argumentsList);
-    if (newTarget === target || nativeCodeRe.test(fnToString.call(target))) {
+    if (newTarget === target || isNativeFunction(target)) {
       // No spread on the floor: bind a null-this constructor with the args spliced
       // in and `new` it, which keeps built-in exotic objects (Date, Array, Error).
       const boundArgs = [null];

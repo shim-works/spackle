@@ -985,6 +985,24 @@ export const typedArraySet = function (this: any, source: any) {
   return undefined;
 };
 
+// set for an engine whose native set is right apart from ToObject on a primitive
+// source (Chrome 41 throws "invalid_argument", V8 issue 11294). It does the offset
+// and ToObject steps itself, then hands the copy to the native, as core-js does.
+// Chromium 41, 2026-12-14, 3 runs: 4000 copies of a 1024-element Float32Array took
+// 236-250 ms through typedArraySet and 6-9 ms through this
+// (results/agentic/2026-12-14-set-construct-micro).
+// Declared (source) for the spec length of 1; offset from arguments.
+export const createSetWithToObject = (nativeSet: Function) =>
+  function set(this: any, source: any) {
+    // Offset first, as the spec orders it: Chrome 41 throws TypeError, not RangeError, for a negative one.
+    // inlined: toIntegerOrInfinity((arguments.length > 1 ? arguments[1] : undefined))
+    let offset = +(arguments.length > 1 ? arguments[1] : undefined); // +x, not Number(x)
+    offset = offset !== offset ? 0 : offset === Infinity || offset === -Infinity ? offset : offset < 0 ? Math.ceil(offset) : Math.floor(offset);
+    if (offset < 0) throw new RangeError('offset is out of bounds');
+    const isPrimitive = source !== null && source !== undefined && !isObject(source);
+    return nativeSet.call(this, isPrimitive ? Object(source) : source, offset);
+  };
+
 // Statics. `this` is the constructor being called on.
 export const typedArrayOf = function of(this: any) {
   const C = this;
@@ -1101,28 +1119,45 @@ const installTypedArrayExtensionsOnNative = (): void => {
     // set() is special: unlike everything else here it already exists, so the
     // per-name presence check would skip it. Replace it only when the behavioural
     // probe above said the native one is wrong.
-    const setIsBroken = (function () {
-      if (typeof Uint8Array === "undefined") return false;
-      // core-js's es.typed-array.set probes: array-likes at an offset, and ToObject
-      // on primitives (Chrome 41 throws "invalid_argument"; V8 issue 11294)
+    // Captured before anything replaces it: the probes below and the wrapper use it.
+    const nativeSet = typeof Uint8Array === "undefined" ? undefined : (Uint8Array.prototype as any).set;
+    // core-js's es.typed-array.set probes, split in two. Array-likes at an offset,
+    // and a RangeError for a source that doesn't fit. Called through Uint8Array's
+    // set on other types, so a pass also shows the native is generic.
+    const setWorksWithObjects = (function () {
+      if (!nativeSet) return true;
       try {
         const clamped = new Uint8ClampedArray(2);
-        clamped.set({ length: 1, 0: 3 } as any, 1);
-        const int8 = new Int8Array(2);
-        int8.set(1 as any);
-        int8.set('2' as any, 1);
-        if (clamped[1] !== 3 || int8[0] !== 0 || int8[1] !== 2) return true;
-      } catch {
-        return true;
-      }
-      // and a source that doesn't fit must throw RangeError, not truncate
-      try {
-        new Uint8Array(2).set([1, 2, 3] as any);
-        return true;
+        nativeSet.call(clamped, { length: 1, 0: 3 }, 1);
+        if (clamped[1] !== 3) return false;
       } catch {
         return false;
       }
+      try {
+        nativeSet.call(new Int8Array(2), [1, 2, 3]);
+        return false;
+      } catch {
+        return true;
+      }
     })();
+    // ToObject on a primitive source: Chrome 41 throws "invalid_argument" (V8 issue 11294).
+    const setHasToObjectBug = (function () {
+      if (!nativeSet) return false;
+      try {
+        const int8 = new Int8Array(2);
+        nativeSet.call(int8, 1);
+        nativeSet.call(int8, '2', 1);
+        return int8[0] !== 0 || int8[1] !== 2;
+      } catch {
+        return true;
+      }
+    })();
+    let replacementSet: any = undefined;
+    if (!setWorksWithObjects) {
+      replacementSet = typedArraySet;
+    } else if (setHasToObjectBug) {
+      replacementSet = createSetWithToObject(nativeSet);
+    }
 
     // Where %TypedArray% exists the members belong on it (and every concrete
     // type, Float16Array included, inherits them); only engines without one get
@@ -1152,10 +1187,10 @@ const installTypedArrayExtensionsOnNative = (): void => {
           });
         }
       }
-      if (setIsBroken) {
-        if (TypedArray === sharedTypedArray) clearOwn("set", typedArraySet);
+      if (replacementSet) {
+        if (TypedArray === sharedTypedArray) clearOwn("set", replacementSet);
         Object.defineProperty(proto, "set", {
-          value: typedArraySet,
+          value: replacementSet,
           writable: true,
           enumerable: false,
           configurable: true,

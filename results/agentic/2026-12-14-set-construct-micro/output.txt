@@ -1,0 +1,53 @@
+"Mozilla/5.0 (Macintosh; Intel Mac OS X 27_2_1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/41.0.2272.76 Safari/537.36"
+== old
+{
+ "setIsNative": false,
+ "setName": "typedArraySet",
+ "setPolyfilled": true,
+ "primitive": "0,2",
+ "arrayLikeOffset": "0,3",
+ "tooLong": "threw RangeError: offset is out of bounds",
+ "negOffset": "threw RangeError: offset is out of bounds",
+ "infOffset": "threw RangeError: offset is out of bounds",
+ "fracOffset": "0,9,0",
+ "nanOffset": "9,0",
+ "emptyAtEnd": "ok",
+ "nullSource": "no throw",
+ "undefinedSource": "no throw",
+ "typedSource": "0,0,1.5,2.5",
+ "overlap": "1,1,2,3",
+ "crossType": "1,-2",
+ "badThis": "threw TypeError: %TypedArray%.prototype.set: this is not a typed array",
+ "setLength": 1,
+ "reflectBoolean": false,
+ "reflectSubclass": "7 true",
+ "reflectArray": "3 true true",
+ "reflectSwappedTarget": "ABA"
+}
+[{"setTypedMs":236,"setArrayMs":11,"setSmallMs":290,"subclassNewMs":162},{"setTypedMs":247,"setArrayMs":12,"setSmallMs":294,"subclassNewMs":186},{"setTypedMs":250,"setArrayMs":9,"setSmallMs":300,"subclassNewMs":172}]
+== new
+{
+ "setIsNative": false,
+ "setName": "set",
+ "setPolyfilled": true,
+ "primitive": "0,2",
+ "arrayLikeOffset": "0,3",
+ "tooLong": "threw RangeError: Source is too large",
+ "negOffset": "threw RangeError: offset is out of bounds",
+ "infOffset": "threw RangeError: Source is too large",
+ "fracOffset": "0,9,0",
+ "nanOffset": "9,0",
+ "emptyAtEnd": "ok",
+ "nullSource": "threw TypeError: Cannot read property 'length' of null",
+ "undefinedSource": "threw TypeError: Cannot read property 'length' of undefined",
+ "typedSource": "0,0,1.5,2.5",
+ "overlap": "1,1,2,3",
+ "crossType": "1,-2",
+ "badThis": "threw TypeError: this is not a typed array.",
+ "setLength": 1,
+ "reflectBoolean": false,
+ "reflectSubclass": "7 true",
+ "reflectArray": "3 true true",
+ "reflectSwappedTarget": "ABA"
+}
+[{"setTypedMs":6,"setArrayMs":7,"setSmallMs":24,"subclassNewMs":97},{"setTypedMs":9,"setArrayMs":7,"setSmallMs":19,"subclassNewMs":103},{"setTypedMs":8,"setArrayMs":9,"setSmallMs":19,"subclassNewMs":101}]
