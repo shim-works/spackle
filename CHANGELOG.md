@@ -2,6 +2,15 @@
 
 All notable changes to `@shim-works/spackle`. Spackle is in beta: the API is stable, and bug reports are welcome.
 
+## [0.1.0-beta.1] - 2026-12-14
+
+### Changed
+- Typed array `set` keeps the native copy on Chrome 41, where only ToObject on a primitive source is broken. Spackle now does the offset and ToObject steps and hands the copy to the native, as core-js does. 4000 copies of a 1024-element `Float32Array` went from 236–250 ms to 6–9 ms (Chromium 41, 3 runs).
+- `Reflect.construct` remembers which constructors are built-ins, instead of turning the parent's source into a string on every subclass `new`. 200,000 subclass `new`s went from 162–186 ms to 97–103 ms (Chromium 41, 3 runs). Engines without `WeakMap` check every time, as before.
+
+### Fixed
+- Typed array `set` on Chrome 41 now throws `TypeError` for a `null` or `undefined` source, as the spec says.
+
 ## [0.1.0-beta.0] - 2026-11-18
 
 First beta. No runtime changes from 0.1.0-alpha.11.
