@@ -2,6 +2,10 @@
 
 All notable changes to `@shim-works/spackle`. Spackle is in beta: the API is stable, and bug reports are welcome.
 
+## [0.1.0-beta.2] - 2026-12-14
+
+Same code as 0.1.0-beta.1. The beta.1 package on npm was published from an old local build and does not contain its changes; use beta.2.
+
 ## [0.1.0-beta.1] - 2026-12-14
 
 ### Changed
